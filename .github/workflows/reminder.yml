@@ -1,0 +1,42 @@
+name: Daily reminder
+
+# Every evening a push goes to the phone that turned on the reminder in the app.
+# The phone shows a notification only if today's round is missing.
+on:
+  schedule:
+    # 21:40 in Europe/Berlin: the first in summer time, the second in winter time.
+    # GitHub often starts scheduled runs a few minutes late.
+    - cron: '40 19 * * *'
+    - cron: '40 20 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Show the notification even if today's round is done
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: reminder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: reminder/package-lock.json
+      - run: npm ci
+      - run: npm run send
+        env:
+          PUSH_REMINDER: ${{ secrets.PUSH_REMINDER }}
+          REMINDER_TEST: ${{ inputs.test }}
+          REMINDER_SCHEDULE: ${{ github.event.schedule }}
+          REMINDER_TIME_ZONE: Europe/Berlin
+          REMINDER_HOUR: 21

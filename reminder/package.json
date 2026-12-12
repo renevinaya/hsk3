@@ -1,0 +1,12 @@
+{
+  "name": "hsk3-reminder",
+  "private": true,
+  "type": "module",
+  "description": "Sends the daily streak reminder from GitHub Actions",
+  "scripts": {
+    "send": "node send.mjs"
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
+  }
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { WORDS, CHARACTERS, type Word } from './words.ts'
 import { quizMeaning, quizPinyin, WORDS_PER_ROUND, type Question } from './quiz.ts'
 import { CHARACTERS_PER_ROUND, type WritingQuestion as WritingQuestionData } from './writing.ts'
@@ -13,6 +13,8 @@ import {
 import Stats from './Stats.vue'
 import StreakInfo from './StreakInfo.vue'
 import WritingQuestion from './WritingQuestion.vue'
+import Reminder from './Reminder.vue'
+import { saveReminderState } from './reminder.ts'
 import { ui, type language } from './translations.ts'
 
 const props = defineProps<{ language: language }>()
@@ -38,6 +40,9 @@ let advanceTimer: ReturnType<typeof setTimeout> | null = null
 function firstStep(item: RoundItem | undefined): 'pinyin' | 'meaning' {
   return item?.kind === 'word' && item.question.pinyinChoices.length ? 'pinyin' : 'meaning'
 }
+
+// The evening reminder reads the streak from where the service worker can see it
+watch([streak, () => props.language], ([current, language]) => saveReminderState(current, language), { immediate: true })
 
 // Pick up an unfinished round where it was left
 const savedRound = loadRound()
@@ -217,6 +222,7 @@ function resetProgress(): void {
     <h3 class="title is-5 mb-0">{{ ui['writingTitle'][language] }}</h3>
     <Stats :summary="writingSummary" :language="language" />
     <button class="button is-primary is-large" @click="startGame">{{ ui['startBtn'][language] }}</button>
+    <Reminder :language="language" />
     <p class="mt-6">
       <button class="button is-small is-danger is-outlined" @click="resetProgress">{{ ui['reset'][language] }}</button>
     </p>

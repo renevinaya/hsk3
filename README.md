@@ -43,9 +43,21 @@ The characters are picked and scheduled with the same Leitner boxes as the words
 
 To help you learn every day, the start screen and the end of each round show your streak: the days in a row on which you finished at least one round, and your best streak. The 🔥 stays grey until today's round is done; a day without a finished round sets the streak back to 0.
 
-Everything is saved in the browser's `localStorage`: the boxes and due dates (`hsk3.progress`), the handwriting boxes (`hsk3.writing`), the round in progress (`hsk3.round`, so a reload carries on where it stopped, even between the pinyin and the meaning), the streak (`hsk3.streak`) and the interface language (`hsk3.language`). Progress therefore stays on one device and in one browser. **Reset progress** on the start screen deletes all of it except the language.
+Everything is saved in the browser's `localStorage`: the boxes and due dates (`hsk3.progress`), the handwriting boxes (`hsk3.writing`), the round in progress (`hsk3.round`, so a reload carries on where it stopped, even between the pinyin and the meaning), the streak (`hsk3.streak`), the interface language (`hsk3.language`) and the reminder code (`hsk3.reminder`). Progress therefore stays on one device and in one browser. **Reset progress** on the start screen deletes all of it except the language and the reminder.
 
 The interface and the word meanings are available in German and English. The German meanings are translated from the Chinese words, not from the English ones.
+
+### Evening reminder
+
+On Android with Firefox (and other browsers with web push), the app can remind you around 10 pm when today's round is still missing. As there is no server, a scheduled GitHub Actions workflow sends the push, and the phone decides whether to show it:
+
+1. On the start screen, tap **Turn on daily reminder** and allow notifications. The app subscribes to push messages and shows a code: the push address of this browser and a key pair made on the phone, which signs the pushes.
+2. Save the code as the repository secret `PUSH_REMINDER` (**Settings → Secrets and variables → Actions → New repository secret**). It stays private there; the public source holds no part of it.
+3. To check it, run the **Daily reminder** workflow by hand (**Actions → Daily reminder → Run workflow**). With *test* ticked, the phone shows a notification even if today's round is done.
+
+Every evening at 21:40 Berlin time ([`.github/workflows/reminder.yml`](.github/workflows/reminder.yml), set by `REMINDER_TIME_ZONE` and `REMINDER_HOUR`; GitHub often starts it a few minutes late) the workflow runs [`reminder/send.mjs`](reminder/send.mjs). It sends a push through the browser's push service that is dropped if not delivered within two hours. The service worker ([`public/sw.js`](public/sw.js)) then looks at the day of the last finished round, which the app keeps in a cache it can read, and shows a notification only if that is not today: with the streak to keep, or a nudge to start a new one. The streak itself never leaves the phone.
+
+If the browser drops the subscription, the workflow fails and GitHub sends an email: turn the reminder off and on again and save the new code. GitHub also pauses scheduled workflows in a public repository after 60 days without a commit; it warns by email, and the workflow can be turned on again on the Actions tab. The app can also be installed to the home screen (`public/manifest.webmanifest`).
 
 ## Word list
 
@@ -58,6 +70,7 @@ All 1,000 words and the 250 characters to write come from [`vocabulary.md`](voca
 - [Vite](https://vite.dev/) build tool
 - [Hanzi Writer](https://hanziwriter.org/) (MIT) for the handwriting check. It loads the stroke data of each character from jsDelivr ([hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), from the [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) project under the Arphic Public License), so handwriting needs an internet connection.
 - Deployed to GitHub Pages via GitHub Actions
+- [web-push](https://github.com/web-push-libs/web-push) sends the evening reminder from GitHub Actions
 
 ## Development
 
@@ -70,4 +83,4 @@ npm run build    # type-check + production build
 npm run preview  # serve the production build locally
 ```
 
-The spaced repetition schedule lives in `src/srs.ts`, the questions in `src/quiz.ts` (handwriting: `src/writing.ts` and `src/WritingQuestion.vue`), how a round is put together in `src/round.ts`, the streak in `src/streak.ts`, and the `localStorage` handling in `src/storage.ts`. UI strings are in `src/translations.ts`.
+The spaced repetition schedule lives in `src/srs.ts`, the questions in `src/quiz.ts` (handwriting: `src/writing.ts` and `src/WritingQuestion.vue`), how a round is put together in `src/round.ts`, the streak in `src/streak.ts`, and the `localStorage` handling in `src/storage.ts`. UI strings are in `src/translations.ts`. The reminder: `src/reminder.ts`, `src/Reminder.vue`, `public/sw.js` and the sender in `reminder/` (its own `package.json`).
